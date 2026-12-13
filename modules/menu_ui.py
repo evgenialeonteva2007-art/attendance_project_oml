@@ -13,8 +13,11 @@ def print_main_menu():
     print("7. Удалить студента")
     print("8. Отметить посещаемость")
     print("9. Посмотреть посещаемость занятия")
-    print("10. Посмотреть посещаемость студента")
-    print("11. Экспорт посещаемости в CSV")
+    print("10. Экспорт посещаемости в CSV")
+    print("11. Показать историю посещений студента")
+    print("12. Показать посещаемость за период")
+    print("13. Рассчитать статистику студента")
+    
     print("0. Выход")
 
 
@@ -154,23 +157,6 @@ def handle_show_lesson_attendance(service: Service):
     except ConnectionError as e:
         print(f"Ошибка БД: {e}")
 
-def handle_show_student_attendance(service):
-    try:
-        student_id = int(input("ID студента: "))
-        records = service.get_student_attendance(student_id)
-
-        if not records:
-            print("Записей нет.")
-            return
-
-        for record in records:
-            print(record[0], "-", record[1])
-
-    except ValueError:
-        print("Введите число.")
-    except ConnectionError as e:
-        print("Ошибка БД:", e)
-        
 def handle_export_attendance(service: Service):
     try:
         lesson_id = int(input("Введите ID занятия: "))
@@ -186,6 +172,83 @@ def handle_export_attendance(service: Service):
     except ConnectionError as e:
         print(f"Ошибка БД: {e}")
 
+def handle_student_stats(service: Service):
+    try:
+        student_id_str = input("Введите ID студента для расчета статистики: ").strip()
+        if not student_id_str.isdigit():
+            print("✖ Ошибка: ID должен быть числом.")
+            return
+            
+        student_id = int(student_id_str)
+        stats = service.calculate_student_stats(student_id)
+        
+        print(f"✔ Статистика студента (ID: {student_id}):")
+        print(f"Всего занятий: {stats['total']}")
+        print(f"Посещено (вкл. опоздания): {stats['visited']}")
+        print(f"Опозданий: {stats['late']}")
+        print(f"Пропущено: {stats['absent']}")
+        print(f"Процент посещаемости: {stats['percent']}%")
+        
+    except ValidationError as e:
+        print(f"✖ Ошибка: {e}")
+    except ConnectionError as e:
+        print(f"✖ Ошибка БД: {e}")
+
+def handle_show_student_attendance(service: Service):
+    try:
+        student_id_str = input("Введите ID студента: ").strip()
+        if not student_id_str.isdigit():
+            print("✖ Ошибка: ID должен быть числом.")
+            return
+            
+        records = service.get_student_attendance(int(student_id_str))
+        
+        # Словарь для красивого перевода статусов
+        status_map = {"present": "✔ Был", "absent": "✖ Нет", "late": "🕒 Опоздал"}
+        
+        print("\nИстория посещений студента:")
+        print("-" * 65)
+        print(f"{'Дата':<12} | {'Предмет':<20} | {'Тема':<15} | {'Статус'}")
+        print("-" * 65)
+        
+        for row in records:
+            date, subject, topic, status = row
+            # Обрезаем длинные темы, чтобы таблица не ломалась
+            short_topic = (topic[:12] + '..') if len(topic) > 14 else topic
+            print(f"{date!s:<12} | {subject:<20} | {short_topic:<15} | {status_map.get(status, status)}")
+        print("-" * 65)
+        
+    except ValidationError as e:
+        print(f"✖ Ошибка: {e}")
+    except ConnectionError as e:
+        print(f"✖ Ошибка БД: {e}")
+
+def handle_show_period_attendance(service: Service):
+    try:
+        start_date = input("Введите начальную дату (ГГГГ-ММ-ДД): ").strip()
+        end_date = input("Введите конечную дату (ГГГГ-ММ-ДД): ").strip()
+        
+        records = service.get_period_attendance(start_date, end_date)
+        
+        status_map = {"present": "✔ Был", "absent": "✖ Нет", "late": "🕒 Опоздал"}
+        
+        print(f"\nПосещаемость за период с {start_date} по {end_date}:")
+        print("-" * 85)
+        print(f"{'Дата':<12} | {'Студент':<20} | {'Группа':<15} | {'Предмет':<15} | {'Статус'}")
+        print("-" * 85)
+        
+        for row in records:
+            full_name, group_name, date, subject, status = row 
+            short_name = (full_name[:17] + '..') if len(full_name) > 19 else full_name
+            print(f"{date!s:<12} | {short_name:<20} | {group_name:<15} | {subject:<15} | {status_map.get(status, status)}")
+        print("-" * 80)
+        
+    except ValidationError as e:
+        print(f"✖ Ошибка: {e}")
+    except ConnectionError as e:
+        print(f"✖ Ошибка БД: {e}")
+    
+
 def run_menu():
     service = Service()
     actions = {
@@ -198,8 +261,10 @@ def run_menu():
         "7": handle_delete_student,
         "8": handle_mark_attendance,
         "9": handle_show_lesson_attendance,
-        "10": handle_show_student_attendance,
-        "11": handle_export_attendance,
+        "10": handle_export_attendance,
+        "11": handle_show_student_attendance,
+        "12": handle_show_period_attendance,
+        "13": handle_student_stats,
     }
     while True:
         print_main_menu()

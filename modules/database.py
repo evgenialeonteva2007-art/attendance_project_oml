@@ -61,13 +61,51 @@ class DatabaseManager:
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute("DELETE FROM students WHERE id = %s;", (student_id,))
-                # Проверяем, удалилась ли хоть одна строка
                 return cur.rowcount > 0
+
+    # method request data about attendance of 1 student for whole time
+    # Structure: | Date | Subject | Topic | Attendance Status |
+    def get_attendance_by_student(self, student_id: int) -> list:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    -- set structure
+                    SELECT l.lesson_date, l.subject, l.topic, a.status 
+                    FROM attendance a
+                    -- connect attendance with lessons to get subject and date
+                    JOIN lessons l ON a.lesson_id = l.id
+                    WHERE a.student_id = %s
+                    ORDER BY l.lesson_date DESC;
+                    """,
+                    (student_id,)
+                )
+                return cur.fetchall()
+
+    # method request data about attendance for period from start to end
+    # Structure: | Student Name | Group | Date | Subject | Attendance Status |
+    def get_attendance_by_period(self, start_date, end_date) -> list:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    -- set structure
+                    SELECT s.full_name, s.group_name, l.lesson_date, l.subject, a.status 
+                    FROM attendance a
+                    -- add students
+                    JOIN students s ON a.student_id = s.id
+                    -- add lessons
+                    JOIN lessons l ON a.lesson_id = l.id
+                    WHERE l.lesson_date BETWEEN %s AND %s
+                    ORDER BY l.lesson_date DESC, s.full_name;
+                    """,
+                    (start_date, end_date)
+                )
+                return cur.fetchall()
 
     def add_attendance(self, student_id: int, lesson_id: int, status: str):
         if status not in ["present", "absent", "late"]:
             raise ValueError("Неправильный статус")
-
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(

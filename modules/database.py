@@ -83,23 +83,23 @@ class DatabaseManager:
                 )
                 return cur.fetchall()
 
-# method request data about attendance for period from start to end
-# Structure: | Student Name | Group | Date | Subject | Attendance Status |
-def get_attendance_by_period(self, start_date, end_date) -> list:
-    with self._connect() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                -- set structure
-                SELECT s.full_name, s.group_name, l.lesson_date, l.subject, a.status 
-                FROM attendance a
-                -- add students
-                JOIN students s ON a.student_id = s.id
-                -- add lessons
-                JOIN lessons l ON a.lesson_id = l.id
-                WHERE l.lesson_date BETWEEN %s AND %s
-                ORDER BY l.lesson_date DESC, s.full_name;
-                """,
-                (start_date, end_date)
-            )
-            return cur.fetchall()
+    # method request data about attendance for period from start to end
+    # Structure: | Student Name | Group | Date | Subject | Attendance Status |
+    def get_attendance_by_period(self, start_date, end_date) -> list:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    -- set structure
+                    SELECT s.full_name, s.group_name, l.lesson_date, l.subject, a.status 
+                    FROM attendance a
+                    -- add students
+                    JOIN students s ON a.student_id = s.id
+                    -- add lessons
+                    JOIN lessons l ON a.lesson_id = l.id
+                    WHERE l.lesson_date BETWEEN %s AND %s
+                    ORDER BY l.lesson_date DESC, s.full_name;
+                    """,
+                    (start_date, end_date)
+                )
+                return cur.fetchall()

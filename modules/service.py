@@ -45,6 +45,26 @@ class Service:
     def list_lessons(self) -> list:
         return [Lesson(*row) for row in self.db.get_all_lessons()]
 
+    # View attendance for a specific student
+    def get_student_attendance(self, student_id: int) -> list:
+        records = self.db.get_attendance_by_student(student_id)
+        if not records:
+            raise ValidationError("У этого студента пока нет записей о посещениях.")
+        return records
+
+    # View attendance for a period
+    def get_period_attendance(self, start_date: str, end_date: str) -> list:
+        try:
+            datetime.strptime(start_date, "%Y-%m-%d")
+            datetime.strptime(end_date, "%Y-%m-%d")
+        except ValueError:
+            raise ValidationError("Дата должна быть в формате ГГГГ-ММ-ДД.")
+            
+        records = self.db.get_attendance_by_period(start_date, end_date)
+        if not records:
+            raise ValidationError("За этот период занятий не найдено.")
+        return records
+
     # method calculates statistics for 1 student
     def calculate_student_stats(self, student_id: int) -> dict:
         records = self.db.get_attendance_by_student(student_id)

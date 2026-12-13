@@ -11,6 +11,9 @@ def print_main_menu():
     print("5. Экспорт студентов в CSV")
     print("6. Импорт студентов из CSV")
     print("7. Удалить студента")
+    print("8. Показать историю посещений студента")
+    print("9. Показать посещаемость за период")
+    print("10. Рассчитать статистику студента")
     print("0. Выход")
 
 
@@ -106,7 +109,83 @@ def handle_delete_student(service: Service):
     except ConnectionError as e:
         print(f"✖ Ошибка БД: {e}")
 
+def handle_student_stats(service: Service):
+    try:
+        student_id_str = input("Введите ID студента для расчета статистики: ").strip()
+        if not student_id_str.isdigit():
+            print("✖ Ошибка: ID должен быть числом.")
+            return
+            
+        student_id = int(student_id_str)
+        stats = service.calculate_student_stats(student_id)
+        
+        print(f"✔ Статистика студента (ID: {student_id}):")
+        print(f"Всего занятий: {stats['total']}")
+        print(f"Посещено (вкл. опоздания): {stats['visited']}")
+        print(f"Опозданий: {stats['late']}")
+        print(f"Пропущено: {stats['absent']}")
+        print(f"Процент посещаемости: {stats['percent']}%")
+        
+    except ValidationError as e:
+        print(f"✖ Ошибка: {e}")
+    except ConnectionError as e:
+        print(f"✖ Ошибка БД: {e}")
 
+def handle_show_student_attendance(service: Service):
+    try:
+        student_id_str = input("Введите ID студента: ").strip()
+        if not student_id_str.isdigit():
+            print("✖ Ошибка: ID должен быть числом.")
+            return
+            
+        records = service.get_student_attendance(int(student_id_str))
+        
+        # Словарь для красивого перевода статусов
+        status_map = {"present": "✔ Был", "absent": "✖ Нет", "late": "🕒 Опоздал"}
+        
+        print("\nИстория посещений студента:")
+        print("-" * 65)
+        print(f"{'Дата':<12} | {'Предмет':<20} | {'Тема':<15} | {'Статус'}")
+        print("-" * 65)
+        
+        for row in records:
+            date, subject, topic, status = row
+            # Обрезаем длинные темы, чтобы таблица не ломалась
+            short_topic = (topic[:12] + '..') if len(topic) > 14 else topic
+            print(f"{date!s:<12} | {subject:<20} | {short_topic:<15} | {status_map.get(status, status)}")
+        print("-" * 65)
+        
+    except ValidationError as e:
+        print(f"✖ Ошибка: {e}")
+    except ConnectionError as e:
+        print(f"✖ Ошибка БД: {e}")
+
+def handle_show_period_attendance(service: Service):
+    try:
+        start_date = input("Введите начальную дату (ГГГГ-ММ-ДД): ").strip()
+        end_date = input("Введите конечную дату (ГГГГ-ММ-ДД): ").strip()
+        
+        records = service.get_period_attendance(start_date, end_date)
+        
+        status_map = {"present": "✔ Был", "absent": "✖ Нет", "late": "🕒 Опоздал"}
+        
+        print(f"\n📅 Посещаемость за период с {start_date} по {end_date}:")
+        print("-" * 80)
+        print(f"{'Дата':<12} | {'Студент':<20} | {'Группа':<10} | {'Предмет':<15} | {'Статус'}")
+        print("-" * 80)
+        
+        for row in records:
+            date, full_name, group_name, subject, status = row # ВНИМАНИЕ: тут порядок как в твоем SQL!
+            # Обрезаем длинные ФИО, чтобы таблица не ломалась
+            short_name = (full_name[:17] + '..') if len(full_name) > 19 else full_name
+            print(f"{date!s:<12} | {short_name:<20} | {group_name:<10} | {subject:<15} | {status_map.get(status, status)}")
+        print("-" * 80)
+        
+    except ValidationError as e:
+        print(f"✖ Ошибка: {e}")
+    except ConnectionError as e:
+        print(f"✖ Ошибка БД: {e}")
+    
 def run_menu():
     service = Service()
     actions = {
@@ -117,6 +196,9 @@ def run_menu():
         "5": handle_export,
         "6": handle_import,
         "7": handle_delete_student,
+        "8": handle_show_student_attendance,
+        "9": handle_show_period_attendance,
+        "10": handle_student_stats,
     }
     while True:
         print_main_menu()

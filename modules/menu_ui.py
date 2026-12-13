@@ -233,15 +233,14 @@ def handle_show_period_attendance(service: Service):
         status_map = {"present": "✔ Был", "absent": "✖ Нет", "late": "🕒 Опоздал"}
         
         print(f"\nПосещаемость за период с {start_date} по {end_date}:")
-        print("-" * 80)
-        print(f"{'Дата':<12} | {'Студент':<20} | {'Группа':<10} | {'Предмет':<15} | {'Статус'}")
-        print("-" * 80)
+        print("-" * 85)
+        print(f"{'Дата':<12} | {'Студент':<20} | {'Группа':<15} | {'Предмет':<15} | {'Статус'}")
+        print("-" * 85)
         
         for row in records:
-            date, full_name, group_name, subject, status = row # ВНИМАНИЕ: тут порядок как в твоем SQL!
-            # Обрезаем длинные ФИО, чтобы таблица не ломалась
+            full_name, group_name, date, subject, status = row 
             short_name = (full_name[:17] + '..') if len(full_name) > 19 else full_name
-            print(f"{date!s:<12} | {short_name:<20} | {group_name:<10} | {subject:<15} | {status_map.get(status, status)}")
+            print(f"{date!s:<12} | {short_name:<20} | {group_name:<15} | {subject:<15} | {status_map.get(status, status)}")
         print("-" * 80)
         
     except ValidationError as e:

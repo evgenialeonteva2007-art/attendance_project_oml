@@ -17,3 +17,13 @@ class Lesson:
 
     def __str__(self):
         return f"[{self.id}] {self.lesson_date} | {self.subject}: {self.topic}"
+
+
+class Attendance:
+    def __init__(self, student_id, lesson_id, status: str):
+        self.id = student_id
+        self.id = lesson_id
+        self.status = status
+
+    def __str__(self):
+        return f"Студент {self.student_id}, занятие {self.lesson_id}: {self.status}"

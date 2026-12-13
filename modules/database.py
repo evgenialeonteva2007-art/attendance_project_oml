@@ -63,3 +63,45 @@ class DatabaseManager:
                 cur.execute("DELETE FROM students WHERE id = %s;", (student_id,))
                 # Проверяем, удалилась ли хоть одна строка
                 return cur.rowcount > 0
+
+    def add_attendance(self, student_id: int, lesson_id: int, status: str):
+        if status not in ["present", "absent", "late"]:
+            raise ValueError("Неправильный статус")
+
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO attendance (student_id, lesson_id, status)
+                    VALUES (%s, %s, %s);
+                    """,
+                    (student_id, lesson_id, status)
+                )
+
+    def get_attendance_by_lesson(self, lesson_id: int):
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT students.full_name, attendance.status
+                    FROM attendance
+                    JOIN students ON attendance.student_id = students.id
+                    WHERE attendance.lesson_id = %s;
+                    """,
+                    (lesson_id,)
+                )
+                return cur.fetchall()
+
+    def get_student_attendance(self, student_id: int):
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT lessons.subject, attendance.status
+                    FROM attendance
+                    JOIN lessons ON attendance.lesson_id = lessons.id
+                    WHERE attendance.student_id = %s;
+                    """,
+                    (student_id,)
+                )
+                return cur.fetchall()

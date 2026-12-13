@@ -11,6 +11,10 @@ def print_main_menu():
     print("5. Экспорт студентов в CSV")
     print("6. Импорт студентов из CSV")
     print("7. Удалить студента")
+    print("8. Отметить посещаемость")
+    print("9. Посмотреть посещаемость занятия")
+    print("10. Посмотреть посещаемость студента")
+    print("11. Экспорт посещаемости в CSV")
     print("0. Выход")
 
 
@@ -106,6 +110,81 @@ def handle_delete_student(service: Service):
     except ConnectionError as e:
         print(f"✖ Ошибка БД: {e}")
 
+def handle_mark_attendance(service: Service):
+    try:
+        student_id = int(input("Введите ID студента: "))
+        lesson_id = int(input("Введите ID занятия: "))
+        print("1. Присутствовал")
+        print("2. Отсутствовал")
+        print("3. Опоздал")
+
+        choice = input("Выберите статус: ")
+        statuses = {
+            "1": "present",
+            "2": "absent",
+            "3": "late"
+        }
+
+        status = statuses.get(choice)
+        if status is None:
+            print("Неверный статус.")
+            return
+        service.mark_attendance(student_id, lesson_id, status)
+        print("Посещаемость успешно сохранена!")
+
+    except ValueError:
+        print("ID должны быть числами.")
+    except (ValidationError, ConnectionError) as e:
+        print(f"Ошибка: {e}")
+
+def handle_show_lesson_attendance(service: Service):
+    try:
+        lesson_id = int(input("Введите ID занятия: "))
+        records = service.get_lesson_attendance(lesson_id)
+
+        if not records:
+            print("Записей о посещаемости нет.")
+            return
+
+        for record in records:
+            print(f"Студент: {record[0]} — Статус: {record[1]}")
+
+    except ValueError:
+        print("ID должен быть числом.")
+    except ConnectionError as e:
+        print(f"Ошибка БД: {e}")
+
+def handle_show_student_attendance(service):
+    try:
+        student_id = int(input("ID студента: "))
+        records = service.get_student_attendance(student_id)
+
+        if not records:
+            print("Записей нет.")
+            return
+
+        for record in records:
+            print(record[0], "-", record[1])
+
+    except ValueError:
+        print("Введите число.")
+    except ConnectionError as e:
+        print("Ошибка БД:", e)
+        
+def handle_export_attendance(service: Service):
+    try:
+        lesson_id = int(input("Введите ID занятия: "))
+        records = service.get_lesson_attendance(lesson_id)
+
+        FileManager.export_attendance_to_csv(
+            records,
+            "reports/attendance.csv"
+        )
+
+    except ValueError:
+        print("ID должен быть числом.")
+    except ConnectionError as e:
+        print(f"Ошибка БД: {e}")
 
 def run_menu():
     service = Service()
@@ -117,6 +196,10 @@ def run_menu():
         "5": handle_export,
         "6": handle_import,
         "7": handle_delete_student,
+        "8": handle_mark_attendance,
+        "9": handle_show_lesson_attendance,
+        "10": handle_show_student_attendance,
+        "11": handle_export_attendance,
     }
     while True:
         print_main_menu()

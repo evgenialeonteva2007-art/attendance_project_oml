@@ -1,6 +1,6 @@
 from datetime import datetime
 from .database import DatabaseManager
-from .models import Student, Lesson
+from .models import Student, Lesson, Attendance
 
 
 class ValidationError(Exception):
@@ -44,3 +44,18 @@ class Service:
 
     def list_lessons(self) -> list:
         return [Lesson(*row) for row in self.db.get_all_lessons()]
+
+    
+    def mark_attendance(self, student_id: int, lesson_id: int, status: str):
+        if status not in ["present", "absent", "late"]:
+            raise ValidationError("Неправильный статус посещаемости.")
+
+        self.db.add_attendance(student_id, lesson_id, status)
+        return Attendance(student_id, lesson_id, status)
+
+    def get_lesson_attendance(self, lesson_id: int) -> list:
+        return self.db.get_attendance_by_lesson(lesson_id)
+
+    def get_student_attendance(self, student_id: int) -> list:
+        return self.db.get_student_attendance(student_id)
+
